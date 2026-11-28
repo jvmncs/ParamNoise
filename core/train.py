@@ -26,10 +26,11 @@ def trainDQN(env, model, target_model, optimizer, value_criterion, args):
 
         # Sample from replay buffer and prepare
         states, actions, rewards, successors, dones = args.memory.sample(args.batch_size)
-        final_mask = args.ByteTensor(tuple(map(lambda s: s is None, successors)))
+        final_mask = args.ByteTensor([int(d) for d in dones])
         states = Variable(states)
         actions = Variable(actions)
         rewards = Variable(rewards)
+        successors = Variable(successors, volatile=True)
 
         # Handle noise stuff if needed
         if args.noise == 'adaptive':
@@ -43,9 +44,8 @@ def trainDQN(env, model, target_model, optimizer, value_criterion, args):
         # said sampling noise for each batch is sufficient
         # Q_head is used for adaptive
         Q_head = model(states)
-        Q = Q_head.max(1)[0]
-        states.volatile = True
-        target_Q = target_model(states).max(1)[0]
+        Q = Q_head.gather(1, actions.unsqueeze(1)).squeeze(1)
+        target_Q = target_model(successors).max(1)[0]
         target_Q[final_mask] = 0
         target_Q.volatile = False
         expected_Q = args.discount_factor * target_Q + rewards

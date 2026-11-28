@@ -83,9 +83,9 @@ class NoisyLinear(Module):
             mu_range = math.sqrt(3. / self.weight_mu.size(1))
             self.weight_mu.data.uniform_(-mu_range, mu_range)
             self.weight_sigma.data.fill_(self.std_init)
-        if self.include_bias:
-            self.bias_mu.data.uniform_(-mu_range, mu_range)
-            self.bias_sigma.data.fill_(self.std_init)
+            if self.include_bias:
+                self.bias_mu.data.uniform_(-mu_range, mu_range)
+                self.bias_sigma.data.fill_(self.std_init)
 
     def _scale_noise(self, size):
         x = torch.randn(size)
